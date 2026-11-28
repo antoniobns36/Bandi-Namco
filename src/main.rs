@@ -202,7 +202,7 @@ pub fn print_status_table(supplies: &mut Supplies, miles: &mut _mileage) {
 	println!("{}      {}         {}         {}               {}", supplies.food, supplies.bullets, supplies.clothing, supplies.misc, supplies.cash)
 }
 
-pub fn apply_doctor_bill(supplies: &mut Supplies, ill: &mut illness, injured: &mut injury) -> bool {
+pub fn apply_doctor_bill(supplies: &mut Supplies, ill: &mut illness_flag, injured: &mut injury_flag) -> bool {
 	if !*ill | !*injured {
 		return true
 	}; 
