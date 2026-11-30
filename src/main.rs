@@ -68,7 +68,28 @@ pub enum Action {
     Hunt,
     Continue,
 }
+pub fn get_shooting_skill_level() -> i32 {
+	println!();
+	println!("HOW GOOD A SHOT ARE YOU WITH YOUR RIFLE?");
+	println!("(1) ACE MARKSMAN, (2) GOOD SHOT, (3) fAIR TO MIDDLIN'");
+	println!("(4) NEED MORE PRACTICE, (5) SHAKY KNEES");
+	println!("ENTER ONE OF THE ABOVE -- THE BETTER YOU CLAIM YOU ARE, THE");
+	println!("FASTER YOU'LL HAVE TO BE WITH YOUR GUN TO BE SUCCESSFUL.");
+	let skill_level = io::ask_number();
+	print!("{}", skill_level);
+	println!("");
+	return skill_level
+	
+}
 
+pub struct Supplies {
+	pub oxen: i32,
+	pub food: i32,
+	pub bullets: i32,
+	pub clothing: i32,
+	pub misc: i32,
+	pub cash: i32 
+}
 // ==========================================
 // 4. SHOOTING CHALLENGE
 // ==========================================
@@ -519,6 +540,7 @@ pub fn illness_check(ctx: &mut GameContext) -> Option<CauseOfDeath> {
     }
     None
 }
+<<<<<<< HEAD
 
 pub fn resolve_ending(reason: CauseOfDeath, ctx: &mut GameContext) {
     match reason {
@@ -647,3 +669,5 @@ pub fn calculate_daily_mileage(
 fn main() {
     println!("All game systems compiled successfully!");
 }
+=======
+>>>>>>> Jmart1n3z
