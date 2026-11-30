@@ -540,7 +540,6 @@ pub fn illness_check(ctx: &mut GameContext) -> Option<CauseOfDeath> {
     }
     None
 }
-<<<<<<< HEAD
 
 pub fn resolve_ending(reason: CauseOfDeath, ctx: &mut GameContext) {
     match reason {
@@ -669,5 +668,3 @@ pub fn calculate_daily_mileage(
 fn main() {
     println!("All game systems compiled successfully!");
 }
-=======
->>>>>>> Jmart1n3z
