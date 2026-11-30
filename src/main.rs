@@ -1,46 +1,3 @@
-use std::time::Instant;
-
-// ==========================================
-// 1. IO MODULE
-// ==========================================
-pub mod io {
-    use std::io::{self, Write};
-
-    pub fn ask_number() -> i32 {
-        loop {
-            print!("? ");
-            io::stdout().flush().unwrap();
-            
-            let mut input = String::new();
-            io::stdin()
-                .read_line(&mut input)
-                .expect("Failed to read line");
-                
-            match input.trim().parse::<i32>() {
-                Ok(num) => return num,
-                Err(_) => {
-                    println!("Please enter a valid number.");
-                }
-            }
-        }
-    }
-
-    pub fn ask(prompt: &str) -> String {
-        if !prompt.is_empty() {
-            print!("{}", prompt);
-        } else {
-            print!("? ");
-        }
-        io::stdout().flush().unwrap();
-        
-        let mut input = String::new();
-        io::stdin()
-            .read_line(&mut input)
-            .expect("Failed to read line");
-        input.trim().to_string()
-    }
-}
-
 pub fn get_shooting_skill_level() -> i32 {
 	println!();
 	println!("HOW GOOD A SHOT ARE YOU WITH YOUR RIFLE?");
@@ -55,9 +12,6 @@ pub fn get_shooting_skill_level() -> i32 {
 	
 }
 
-// ==========================================
-// 10. PURCHASE SUPPLIES
-// ==========================================
 pub struct Supplies {
 	pub oxen: i32,
 	pub food: i32,
@@ -218,9 +172,4 @@ pub fn apply_doctor_bill(supplies: &mut Supplies, ill: &mut illness_flag, injure
 		println!("YOU CAN'T AFFORD A DOCTOR");
 			return false
 	}
-}
-
-
-fn main() {
-    println!("All game systems compiled successfully!");
 }
