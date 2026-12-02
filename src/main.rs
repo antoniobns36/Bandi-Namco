@@ -425,7 +425,7 @@ pub enum CauseOfDeath {
     ExhaustedMedicalSupplies,
     WolfMassacre,
 }
-
+ 
 pub struct GameContext {
     pub miles: f64,
     pub miles_last_turn: f64,
@@ -444,7 +444,30 @@ pub struct GameContext {
     pub blizzard_flag: bool,
     pub south_pass_cleared: bool,
     pub blue_mountains_cleared: bool,
-}
+   }
+impl GameContext { 
+    pub fn new() -> Self {
+        Self { 
+           miles: 0.0,
+           miles_last_turn: 0.0,
+           total_trip_mileage: 0.0,
+           food: 0.0, 
+           bullets: 0,
+           clothing: 0.0,
+           misc_supplies: 0.0,
+           cash: 0.0,
+           oxen_fund: 0.0,
+           skill_level: 0,
+           eating_level: 1,
+           turn_number: 1,
+           injury_flag: false,
+           illness_flag: false, 
+           blizzard_flag: false,
+           south_pass_cleared: false,
+           blue_mountains_cleared: false,
+       }
+   }
+} 
 
 pub fn roll_random_event(roll: u8) -> u8 {
     match roll {
@@ -850,7 +873,71 @@ pub fn calculate_daily_mileage(total_mileage: &mut f64, oxen_spent: f64) {
 
     *total_mileage += daily_miles;
 }
+fn advance_turn_date(_state: &mut GameContext) -> Result<(), CauseOfDeath> {
+     Ok(())
+}
+fn play_turn<CauseOfDeath>(state: &mut GameContext) -> Result<(), CauseOfDeath> {
+    // Clean up the state (set everything to 0 if negative)
+    // Apply doctors bill if needed
+    // IF money < 20 THEN
+    //     OUTPUT whatever message
+    //     RETURN Err(CauseOfDeath::UnaffordableDoctor)
+    // Print the current status
+
+
+    // Get the new turn choice, then run that choice
+    // call turn menu
+    let mut fort_available = false;
+    let choice = turn_menu(&mut fort_available, state.bullets);
+    match choice {
+           // Action::YourVariantOne => { ... }
+           // Action::YourVariantTwo => { ... } 
+           _ => {}
+       }
+    
+    // Get the new eating level
+    // Calculate mileage for this turn
+
+
+    // Handle the rider encounter possibility
+
+
+    // Check for random event and apply event if needed
+
+
+    // Cross the mountains
+
+
+    Ok(())
+}
+
+/// Plays one whole game.
+pub fn run() {
+    // Needs to show the instructions, get the shooting skill,
+    // starting purchases, then the game loop, running each turn
+    // It should run a new turn until either a game over is encountered, or mileage has reached 2040
+    let mut state = GameContext::new();
+    
+    loop { 
+        if let Err(cause) = play_turn(&mut state) {
+            resolve_ending(cause, &mut state); 
+            return;
+          }
+ 
+        if state.total_trip_mileage >= 2040.0 {
+            arrive_at_oregon_city(&mut state);
+            return;
+          }
+        
+        if let Err(cause) = advance_turn_date(&mut state) {
+           resolve_ending(cause, &mut state);
+           return;
+        }
+     }
+}    
+   
+
 
 fn main() {
-    println!("All game systems compiled successfully!");
+    run();
 }
