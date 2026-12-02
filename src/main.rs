@@ -1,3 +1,4 @@
+
 use std::time::Instant;
 
 // ==========================================
@@ -72,7 +73,7 @@ pub enum Action {
 pub fn get_shooting_skill_level() -> i32 {
 	println!();
 	println!("HOW GOOD A SHOT ARE YOU WITH YOUR RIFLE?");
-	println!("(1) ACE MARKSMAN, (2) GOOD SHOT, (3) fAIR TO MIDDLIN'");
+	println!("(1) ACE MARKSMAN, (2) GOOD SHOT, (3) FAIR TO MIDDLIN'");
 	println!("(4) NEED MORE PRACTICE, (5) SHAKY KNEES");
 	println!("ENTER ONE OF THE ABOVE -- THE BETTER YOU CLAIM YOU ARE, THE");
 	println!("FASTER YOU'LL HAVE TO BE WITH YOUR GUN TO BE SUCCESSFUL.");
@@ -96,9 +97,9 @@ pub fn purchase_supplies() -> Supplies {
 	let budget = 700;
 	let (oxen, food, bullets, clothing, misc, cash) = loop {
 		let oxen = loop {
-				println!("HOW MUCH DO YOU WANT TO SEPND ON YOUR OXEN TEAM?");
+				println!("HOW MUCH DO YOU WANT TO SPEND ON YOUR OXEN TEAM?");
 				let oxen = io::ask_number();
-				if oxen < 200 {
+				if oxen < 50 {
 					println!("NOT ENOUGH")
 				} else if oxen > 300 {
 					println!("TOO MUCH")
@@ -185,27 +186,13 @@ pub fn purchase_supplies() -> Supplies {
 		}
 }
 
-const DATES: [&str; 19] = [
+const _DATES: [&str; 19] = [
 	"APRIL 12", "APRIL 26", "MAY 10", "MAY 24", "JUNE 7", "JUNE 21", "JULY 5", "JULY 19", "AUGUST 2", 
 	"AUGUST 16", "AUGUST 30", "SEPTEMBER 13", "SEPTEMBER 27", "OCTOBER 11", "OCTOBER 25", "NOVEMBER 8", "NOVEMBER 22", "DECEMBER 6", "DECEMBER 20"
 	];
  
-pub fn advance_turn_date() {
-	let mut date = 0;
-	if date > DATES.len() {
-		println!();
-		println!("YOU HAVE BEEN ON THE TRAIL TOO LONG");
-		println!("YOUR FAMILY DIES IN THE FIRST BLIZZARD OF WINTER");
-		println!()
-	} else {
-		println!();
-		format!("MONDAY {} 1847", DATES[date]);
-		println!();
-		date += 1
-	}
-}
 
-pub fn print_status_table(supplies: &mut Supplies, miles: &mut _mileage) {
+pub fn print_status_table(supplies: &mut Supplies, miles: &mut u32) {
 	if supplies.food < 13 {
 		println!("YOU'D BEETER DO SOME HUNTING OR BUY FOOD SOON!!!!");
 		}
@@ -227,14 +214,14 @@ pub fn print_status_table(supplies: &mut Supplies, miles: &mut _mileage) {
 	println!("{}      {}         {}         {}               {}", supplies.food, supplies.bullets, supplies.clothing, supplies.misc, supplies.cash)
 }
 
-pub fn apply_doctor_bill(supplies: &mut Supplies, ill: &mut illness_flag, injured: &mut injury_flag) -> bool {
-	if !*ill | !*injured {
-		return true
-	}; 
+pub fn apply_doctor_bill(supplies: &mut Supplies, ill: &mut bool, injured: &mut bool) -> bool {
+	if !*ill && !*injured {
+		return true;
+	} 
 	
 	if supplies.cash >= 20 {
-		ill = false;
-		injured = false;
+		*ill = false;
+		*injured = false;
 		print!("DOCTOR'S BILL IS $20");
 		supplies.cash -= 20;
 		return true	 
@@ -265,7 +252,7 @@ pub fn shooting_challenge(skill_level: i32) -> i32 {
     } else {
         1.0
     };
-    let mut score = (elapsed * 10.0 / skill_factor).round() as i32;
+    let mut score = (elapsed * 1.5 / skill_factor).round() as i32;
     if score < 1 {
         score = 1;
     }
@@ -291,7 +278,7 @@ pub fn resolve_hunt_outcome(score: i32, bullets: &mut i32, food: &mut f64) {
         let bullet_cost = 10 + ((rng::rnd() % 5) as i32);
         *bullets -= bullet_cost;
     } else {
-        let miss_chance = (score as f64) * 0.13;
+        let miss_chance = (score as f64) * 0.05;
         let hit = (rng::rnd() % 100) as f64 >= (miss_chance * 100.0);
 
         if !hit || score >= 9 {
@@ -699,7 +686,7 @@ fn trigger_blizzard(ctx: &mut GameContext) -> Option<CauseOfDeath> {
     }
     None
 }
-
+    
 pub fn illness_check(ctx: &mut GameContext) -> Option<CauseOfDeath> {
     let roll1 = (rng::rnd() % 100) + 1;
     let mild_chance = 10 + 35 * (ctx.eating_level - 1);
@@ -709,8 +696,11 @@ pub fn illness_check(ctx: &mut GameContext) -> Option<CauseOfDeath> {
         ctx.misc_supplies -= 2.0;
     } else {
         let roll2 = (rng::rnd() % 100) + 1;
-        let denom = 4_i32.pow((ctx.eating_level - 1) as u32);
-        let bad_chance = 100 - (40 / denom);
+        let bad_chance = match ctx.eating_level {
+            3 => 10,
+            2 => 25,
+            _ => 45,
+        };
         if roll2 < bad_chance {
             println!("BAD ILLNESS---MEDICINE USED");
             ctx.miles -= 5.0;
@@ -722,7 +712,7 @@ pub fn illness_check(ctx: &mut GameContext) -> Option<CauseOfDeath> {
         }
     }
     if ctx.misc_supplies < 0.0 {
-        return Some(CauseOfDeath::ExhaustedMedicalSupplies);
+        ctx.misc_supplies = 0.0;
     }
     None
 }
@@ -876,7 +866,7 @@ pub fn calculate_daily_mileage(total_mileage: &mut f64, oxen_spent: f64) {
 fn advance_turn_date(_state: &mut GameContext) -> Result<(), CauseOfDeath> {
      Ok(())
 }
-fn play_turn<CauseOfDeath>(state: &mut GameContext) -> Result<(), CauseOfDeath> {
+fn play_turn(state: &mut GameContext) -> Result<(), CauseOfDeath> {
     // Clean up the state (set everything to 0 if negative)
     // Apply doctors bill if needed
     // IF money < 20 THEN
@@ -890,20 +880,37 @@ fn play_turn<CauseOfDeath>(state: &mut GameContext) -> Result<(), CauseOfDeath> 
     let mut fort_available = false;
     let choice = turn_menu(&mut fort_available, state.bullets);
     match choice {
-           // Action::YourVariantOne => { ... }
-           // Action::YourVariantTwo => { ... } 
-           _ => {}
-       }
-    
+           Action::Hunt => {
+               go_hunting(
+                   &mut state.bullets,
+                   &mut state.food,
+                   &mut state.total_trip_mileage,
+                   0,
+               );
+           }
+           Action::Continue => {},
+           Action::Stop => todo!()
+       }      
+ 
+  
+    let _eating_level = choose_eating_level(&mut state.food);
+    calculate_daily_mileage(&mut state.total_trip_mileage, state.oxen_fund);  
     // Get the new eating level
     // Calculate mileage for this turn
-
+    // handle_riders(&mut state)?;
+ 
 
     // Handle the rider encounter possibility
-
+    let roll = (rng::rnd() % 100) as u8;
+    let event_num = roll_random_event(roll);
+    if let Some(death) = apply_event(event_num, &mut *state) {
+        return Err(death);
+    }
 
     // Check for random event and apply event if needed
-
+    if let Some(death) = cross_mountains(&mut *state) {
+       return Err(death);
+    }
 
     // Cross the mountains
 
@@ -917,7 +924,13 @@ pub fn run() {
     // starting purchases, then the game loop, running each turn
     // It should run a new turn until either a game over is encountered, or mileage has reached 2040
     let mut state = GameContext::new();
-    
+    let shooting_skill = get_shooting_skill_level();
+    //let _state.shooting_skill = get_shooting_skill_level();
+    let supplies = purchase_supplies();
+    state.bullets = supplies.bullets;
+    state.food = supplies.food.into();
+    state.cash = supplies.cash.into();
+    //let _state.supplies = supplies;
     loop { 
         if let Err(cause) = play_turn(&mut state) {
             resolve_ending(cause, &mut state); 
