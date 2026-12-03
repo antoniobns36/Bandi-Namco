@@ -431,6 +431,7 @@ pub struct GameContext {
     pub blizzard_flag: bool,
     pub south_pass_cleared: bool,
     pub blue_mountains_cleared: bool,
+    pub fort_available: bool,
    }
 impl GameContext { 
     pub fn new() -> Self {
@@ -452,6 +453,7 @@ impl GameContext {
            blizzard_flag: false,
            south_pass_cleared: false,
            blue_mountains_cleared: false,
+           fort_available: false,
        }
    }
 } 
@@ -688,32 +690,38 @@ fn trigger_blizzard(ctx: &mut GameContext) -> Option<CauseOfDeath> {
 }
     
 pub fn illness_check(ctx: &mut GameContext) -> Option<CauseOfDeath> {
-    let roll1 = (rng::rnd() % 100) + 1;
-    let mild_chance = 10 + 35 * (ctx.eating_level - 1);
-    if roll1 < mild_chance {
+    // Overall chance of getting sick at all based on eating level (1 = poorly, 2 = moderately, 3 = well)
+    let sick_chance = match ctx.eating_level {
+        3 => 10, // 10% chance when eating well
+        2 => 25, // 25% chance when eating moderately
+        _ => 45, // 45% chance when eating poorly
+    };
+
+    let health_roll = (rng::rnd() % 100) + 1;
+    if health_roll > sick_chance {
+        return None; // Stayed healthy!
+    }
+
+    // Only if you actually got sick, roll for severity:
+    let severity_roll = (rng::rnd() % 100) + 1;
+    if severity_roll <= 55 {
         println!("MILD ILLNESS---MEDICINE USED");
         ctx.miles -= 5.0;
         ctx.misc_supplies -= 2.0;
+    } else if severity_roll <= 85 {
+        println!("BAD ILLNESS---MEDICINE USED");
+        ctx.miles -= 5.0;
+        ctx.misc_supplies -= 2.0;
     } else {
-        let roll2 = (rng::rnd() % 100) + 1;
-        let bad_chance = match ctx.eating_level {
-            3 => 10,
-            2 => 25,
-            _ => 45,
-        };
-        if roll2 < bad_chance {
-            println!("BAD ILLNESS---MEDICINE USED");
-            ctx.miles -= 5.0;
-            ctx.misc_supplies -= 2.0;
-        } else {
-            println!("SERIOUS ILLNESS---\nYOU MUST STOP FOR MEDICAL ATTENTION");
-            ctx.misc_supplies -= 10.0;
-            ctx.illness_flag = true;
-        }
+        println!("SERIOUS ILLNESS----\nYOU MUST STOP FOR MEDICAL ATTENTION");
+        ctx.misc_supplies -= 10.0;
+        ctx.illness_flag = true;
     }
+
     if ctx.misc_supplies < 0.0 {
         ctx.misc_supplies = 0.0;
     }
+
     None
 }
 
@@ -777,7 +785,7 @@ pub fn arrive_at_oregon_city(ctx: &mut GameContext) {
         "YOU FINALLY ARRIVED AT OREGON CITY AFTER 2040 LONG MILES---HOORAY!!!!! A REAL PIONEER!"
     );
     let mut days = fraction_traveled * 14.0;
-    let turn_calc = (ctx.turn_number * 14) as f64 + days;
+    let turn_calc = 80.0 + (ctx.turn_number * 14) as f64 + days;
     days += 1.0;
     let weekday_idx = if days >= 5.0 {
         (days - 7.0) as usize
@@ -819,7 +827,7 @@ pub fn arrive_at_oregon_city(ctx: &mut GameContext) {
         "FOOD", "BULLETS", "CLOTHING", "MISC. SUPP.", "CASH"
     );
     println!(
-        "{:<10} {:<10} {:<10} {:<12} ${:<10}",
+        "{:<10} {:<10} {:<10} {:<12} {:<10}",
         disp_food, disp_bullets, disp_clothing, disp_misc, disp_cash
     );
     println!();
@@ -838,12 +846,17 @@ pub fn consume_food(food: &mut f64, level: i32) -> bool {
 }
 
 pub fn choose_eating_level(food: &mut f64) -> i32 {
+    let min_cost = 13.0; 
+    if *food < min_cost {
+        println!("YOU DON'T HAVE ENOUGH FOOD TO EAT.");
+        return 0; 
+    }
+
     loop {
         println!("DO YOU WANT TO EAT (1) POORLY (2) MODERATELY");
         println!("OR (3) WELL");
 
         let level = io::ask_number();
-
         if level < 1 || level > 3 {
             continue;
         }
@@ -873,12 +886,20 @@ fn play_turn(state: &mut GameContext) -> Result<(), CauseOfDeath> {
     //     OUTPUT whatever message
     //     RETURN Err(CauseOfDeath::UnaffordableDoctor)
     // Print the current status
+if state.illness_flag {
+    println!("DOCTOR'S BILL IS $20.");
+    state.cash -= 20.0;
+    state.illness_flag = false;
 
+    if state.cash < 0.0 {
+        println!("YOU CAN'T AFFORD A DOCTOR");
+        return Err(CauseOfDeath::UnaffordableDoctor);
+    }
+}
 
     // Get the new turn choice, then run that choice
     // call turn menu
-    let mut fort_available = false;
-    let choice = turn_menu(&mut fort_available, state.bullets);
+    let choice = turn_menu(&mut state.fort_available, state.bullets);
     match choice {
            Action::Hunt => {
                go_hunting(
@@ -889,12 +910,22 @@ fn play_turn(state: &mut GameContext) -> Result<(), CauseOfDeath> {
                );
            }
            Action::Continue => {},
-           Action::Stop => todo!()
+           Action::Stop => {
+    fort_purchases(
+        &mut state.cash,
+        &mut state.food,
+        &mut state.bullets,
+        &mut state.clothing,
+        &mut state.misc_supplies,
+        &mut state.total_trip_mileage,
+    );
+
        }      
- 
+} 
   
-    let _eating_level = choose_eating_level(&mut state.food);
-    calculate_daily_mileage(&mut state.total_trip_mileage, state.oxen_fund);  
+    state.eating_level = choose_eating_level(&mut state.food);
+calculate_daily_mileage(&mut state.total_trip_mileage, state.oxen_fund);
+state.miles = state.total_trip_mileage;  
     // Get the new eating level
     // Calculate mileage for this turn
     // handle_riders(&mut state)?;
@@ -911,9 +942,24 @@ fn play_turn(state: &mut GameContext) -> Result<(), CauseOfDeath> {
     if let Some(death) = cross_mountains(&mut *state) {
        return Err(death);
     }
-
+    state.total_trip_mileage = state.miles;
     // Cross the mountains
+let disp_food = state.food.max(0.0) as i32;
+let disp_bullets = state.bullets.max(0);
+let disp_clothing = state.clothing.max(0.0) as i32;
+let disp_misc = state.misc_supplies.max(0.0) as i32;
+let disp_cash = state.cash.max(0.0) as i32;
 
+if state.food < 13.0 {
+    println!("YOU'D BETTER DO SOME HUNTING OR BUY FOOD SOON!!!!");
+}
+println!("TOTAL MILEAGE IS {}", state.total_trip_mileage as u32);
+println!();
+println!("FOOD      BULLETS   CLOTHING  MISC. SUPP. CASH");
+println!(
+    "{:<9} {:<9} {:<9} {:<11} {}",
+    disp_food, disp_bullets, disp_clothing, disp_misc, disp_cash
+);
 
     Ok(())
 }
@@ -924,8 +970,7 @@ pub fn run() {
     // starting purchases, then the game loop, running each turn
     // It should run a new turn until either a game over is encountered, or mileage has reached 2040
     let mut state = GameContext::new();
-    let shooting_skill = get_shooting_skill_level();
-    //let _state.shooting_skill = get_shooting_skill_level();
+    let _shooting_skill = get_shooting_skill_level();
     let supplies = purchase_supplies();
     state.bullets = supplies.bullets;
     state.food = supplies.food.into();
