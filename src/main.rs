@@ -99,12 +99,11 @@ pub fn purchase_supplies() -> Supplies {
 		let oxen = loop {
 				println!("HOW MUCH DO YOU WANT TO SPEND ON YOUR OXEN TEAM?");
 				let oxen = io::ask_number();
-				if oxen < 50 {
+				if oxen < 200 {
 					println!("NOT ENOUGH")
 				} else if oxen > 300 {
 					println!("TOO MUCH")
 				} else {
-					print!(" {}", oxen);
 					break oxen
 				}
 		};
@@ -112,7 +111,6 @@ pub fn purchase_supplies() -> Supplies {
 		let food = loop {
 			println!("HOW MUCH DO YOU WANT TO SPEND ON FOOD");
 			let food = io::ask_number();
-			print!("{}", food);
 			
 			if food < 0 {
 				println!("REDO FROM START")
@@ -124,7 +122,6 @@ pub fn purchase_supplies() -> Supplies {
 		let ammunition = loop {
 			println!("HOW MUCH DO YOU WANT TO SPEND ON AMMUNITION");
 			let ammunition = io::ask_number();
-			print!("{}", ammunition);
 			if ammunition < 0 {
 				println!("REDO FROM START")
 			} else {
@@ -135,7 +132,6 @@ pub fn purchase_supplies() -> Supplies {
 		let clothing = loop {
 			println!("HOW MUCH DO YOU WANT TO SPEND ON CLOTHING");
 			let clothing = io::ask_number();
-			print!("{}", clothing);
 			if clothing < 0 {
 				println!("REDO FROM START")
 			} else {
@@ -146,7 +142,6 @@ pub fn purchase_supplies() -> Supplies {
 		let misc = loop {			
 			println!("HOW MUCH DO YOU WANT TO SPEND ON MISCELLANEOUS SUPPLIES");
 			let misc = io::ask_number();
-			print!("{}", misc);
 			if misc < 0 {
 				println!("REDO FROM START")
 			} else {
