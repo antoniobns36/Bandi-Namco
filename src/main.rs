@@ -969,6 +969,8 @@ pub fn run() {
     let supplies = purchase_supplies();
     state.bullets = supplies.bullets;
     state.food = supplies.food.into();
+    state.clothing = supplies.clothing.into();
+    state.misc_supplies = supplies.misc.into();
     state.cash = supplies.cash.into();
     //let _state.supplies = supplies;
     loop { 
